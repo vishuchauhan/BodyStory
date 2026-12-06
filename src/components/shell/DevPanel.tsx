@@ -30,6 +30,7 @@ export function DevPanel({ offsetDays }: { offsetDays: number }) {
             <button disabled={busy} onClick={() => act({ action: "reset-time" })} className="rounded-xl bg-white/10 py-2 text-sm hover:bg-white/20">Real time</button>
             <button disabled={busy} onClick={() => act({ action: "reset" }, "Delete all stories in this profile and reset time? (development reset)")} className="rounded-xl bg-alert/80 py-2 text-sm font-bold hover:bg-alert" data-testid="dev-reset">Reset data</button>
           </div>
+          <a href="/garden/demo" className="mt-2 block rounded-xl bg-white/10 py-2 text-center text-sm font-bold hover:bg-white/20" data-testid="dev-garden-demo">Garden demo (Mark, Emma, James)</a>
         </div>
       ) : (
         <button onClick={() => setOpen(true)} className="inline-flex items-center gap-2 rounded-full bg-charcoal px-3.5 py-2 text-xs font-bold text-amber shadow-lg" data-testid="dev-open">

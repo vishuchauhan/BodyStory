@@ -10,13 +10,17 @@ const BLOOM: Record<PlantVariant, { petal: string; centre: string }> = {
   daisy: { petal: "#FBFAF5", centre: "#D9A441" },
 };
 
+/** Rounds SVG numbers so server and browser render identical markup (trig results can differ in the last digit). */
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
 /** An almond leaf whose base sits at (0,0), pointing up, then rotated/placed. */
 function Leaf({ x, y, angle, len, width, fill, vein = true }: { x: number; y: number; angle: number; len: number; width: number; fill: string; vein?: boolean }) {
-  const w = len * width;
+  const w = r2(len * width);
+  len = r2(len);
   return (
-    <g transform={`translate(${x} ${y}) rotate(${angle})`}>
-      <path d={`M0 0 C ${w} ${-len * 0.25}, ${w * 0.8} ${-len * 0.8}, 0 ${-len} C ${-w * 0.8} ${-len * 0.8}, ${-w} ${-len * 0.25}, 0 0 Z`} fill={fill} />
-      {vein && <path d={`M0 -2 L0 ${-len * 0.85}`} stroke={GREEN.deep} strokeOpacity="0.35" strokeWidth="1" strokeLinecap="round" />}
+    <g transform={`translate(${r2(x)} ${r2(y)}) rotate(${r2(angle)})`}>
+      <path d={`M0 0 C ${w} ${r2(-len * 0.25)}, ${r2(w * 0.8)} ${r2(-len * 0.8)}, 0 ${-len} C ${r2(-w * 0.8)} ${r2(-len * 0.8)}, ${-w} ${r2(-len * 0.25)}, 0 0 Z`} fill={fill} />
+      {vein && <path d={`M0 -2 L0 ${r2(-len * 0.85)}`} stroke={GREEN.deep} strokeOpacity="0.35" strokeWidth="1" strokeLinecap="round" />}
     </g>
   );
 }
@@ -24,8 +28,8 @@ function Leaf({ x, y, angle, len, width, fill, vein = true }: { x: number; y: nu
 function Frond({ x, y, angle, len }: { x: number; y: number; angle: number; len: number }) {
   const pinnae = Math.round(len / 7);
   return (
-    <g transform={`translate(${x} ${y}) rotate(${angle})`}>
-      <path d={`M0 0 Q ${len * 0.12} ${-len * 0.5} 0 ${-len}`} stroke={GREEN.mid} strokeWidth="2" fill="none" strokeLinecap="round" />
+    <g transform={`translate(${r2(x)} ${r2(y)}) rotate(${r2(angle)})`}>
+      <path d={`M0 0 Q ${r2(len * 0.12)} ${r2(-len * 0.5)} 0 ${r2(-len)}`} stroke={GREEN.mid} strokeWidth="2" fill="none" strokeLinecap="round" />
       {Array.from({ length: pinnae }, (_, i) => {
         const t = (i + 1) / (pinnae + 1), py = -len * t, l = (1 - t * 0.7) * len * 0.28;
         return (
