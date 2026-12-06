@@ -3,6 +3,7 @@ import { getSession, HttpError, nowFor } from "@/lib/server/session";
 import { getBundle } from "@/lib/server/repo";
 import { analyze } from "@/lib/engine/gaps";
 import { StoryWorkspace } from "@/components/story/StoryWorkspace";
+import { suggestPhysicianQuestions } from "@/lib/content/physician-questions";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +15,7 @@ export default async function StoryPage({ params, searchParams }: { params: Prom
   let bundle;
   try { bundle = getBundle(s.profile.id, id); } catch (e) { if (e instanceof HttpError) notFound(); throw e; }
   const now = nowFor(s.user.id);
-  const tab = sp.tab === "gaps" || sp.tab === "map" ? sp.tab : "timeline";
-  return <StoryWorkspace bundle={bundle} analysis={analyze(bundle, now)} isNew={sp.new === "1"} highlight={sp.highlight ?? null} initialTab={tab} now={now.toISOString()} />;
+  const tab = sp.tab === "gaps" || sp.tab === "map" || sp.tab === "questions" ? sp.tab : "timeline";
+  const analysis = analyze(bundle, now);
+  return <StoryWorkspace bundle={bundle} analysis={analysis} suggestions={suggestPhysicianQuestions(bundle, analysis)} isNew={sp.new === "1"} highlight={sp.highlight ?? null} initialTab={tab} now={now.toISOString()} />;
 }

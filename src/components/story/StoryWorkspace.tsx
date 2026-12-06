@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { Activity, BellPlus, FileText, Network, NotebookPen, Plus, Share2, Sparkles, Stethoscope, Trash2, Waypoints } from "lucide-react";
+import { Activity, BellPlus, ClipboardList, FileText, Network, NotebookPen, Plus, Share2, Sparkles, Stethoscope, Trash2, Waypoints } from "lucide-react";
 import type { ConcernBundle } from "@/lib/domain";
 import type { GapAnalysis } from "@/lib/engine/gaps";
 import { REGIONS } from "@/lib/content/regions";
@@ -12,15 +12,18 @@ import { Timeline } from "./Timeline";
 import { GapExplorer, SafetyBanner } from "./GapExplorer";
 import { EvidenceMap } from "./EvidenceMap";
 import { fmt } from "./describe";
+import { QuestionsPanel } from "./QuestionsPanel";
+import type { SuggestedQuestion } from "@/lib/content/physician-questions";
 
 const TABS = [
   { id: "timeline", label: "Timeline", icon: Waypoints },
   { id: "gaps", label: "Three-Gap view", icon: Sparkles },
   { id: "map", label: "Evidence map", icon: Network },
+  { id: "questions", label: "Questions", icon: ClipboardList },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
-export function StoryWorkspace({ bundle, analysis, isNew, highlight, initialTab, now }: { bundle: ConcernBundle; analysis: GapAnalysis; isNew: boolean; highlight: string | null; initialTab: Tab; now: string }) {
+export function StoryWorkspace({ bundle, analysis, isNew, highlight, initialTab, now, suggestions }: { bundle: ConcernBundle; analysis: GapAnalysis; isNew: boolean; highlight: string | null; initialTab: Tab; now: string; suggestions: SuggestedQuestion[] }) {
   const [tab, setTab] = useState<Tab>(initialTab);
   const [welcome, setWelcome] = useState(isNew);
   const [panel, setPanel] = useState<null | "observe" | "schedule">(null);
@@ -84,6 +87,7 @@ export function StoryWorkspace({ bundle, analysis, isNew, highlight, initialTab,
             {tab === "timeline" && <Timeline bundle={bundle} analysis={analysis} highlight={highlight} />}
             {tab === "gaps" && <GapExplorer concernId={c.id} analysis={analysis} />}
             {tab === "map" && <EvidenceMap bundle={bundle} analysis={analysis} />}
+            {tab === "questions" && <QuestionsPanel bundle={bundle} suggestions={suggestions} />}
           </div>
         </div>
 

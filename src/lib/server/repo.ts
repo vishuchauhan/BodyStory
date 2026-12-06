@@ -33,6 +33,17 @@ const toSchedule = (r: Row): Schedule => ({
 });
 
 // ---------- Concerns ----------
+/** Clinics this profile has recorded before (for autocomplete). Only names/addresses the person typed. */
+export function listKnownFacilities(profileId: string): { name: string; address: string | null }[] {
+  const rows = db().prepare(`SELECT content FROM evidence WHERE profile_id = ? AND kind = 'encounter' ORDER BY recorded_at DESC`).all(profileId) as { content: string }[];
+  const seen = new Map<string, string | null>();
+  for (const r of rows) {
+    const c = JSON.parse(r.content) as { facilityName?: string | null; facilityAddress?: string | null };
+    if (c.facilityName && !seen.has(c.facilityName)) seen.set(c.facilityName, c.facilityAddress ?? null);
+  }
+  return [...seen].slice(0, 20).map(([name, address]) => ({ name, address }));
+}
+
 export function listConcerns(profileId: string): Concern[] {
   return (db().prepare(`SELECT * FROM concerns WHERE profile_id = ? AND status != 'archived' ORDER BY updated_at DESC`).all(profileId) as Row[]).map(toConcern);
 }

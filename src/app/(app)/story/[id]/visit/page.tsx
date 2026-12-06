@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { getSession, HttpError, nowFor } from "@/lib/server/session";
-import { getConcern } from "@/lib/server/repo";
+import { getConcern, listKnownFacilities } from "@/lib/server/repo";
 import { VisitCapture } from "@/components/visit/VisitCapture";
 
 export const dynamic = "force-dynamic";
@@ -12,5 +12,5 @@ export default async function VisitPage({ params }: { params: Promise<{ id: stri
   if (!s) redirect("/today");
   let c;
   try { c = getConcern(s.profile.id, id); } catch (e) { if (e instanceof HttpError) notFound(); throw e; }
-  return <VisitCapture concernId={c.id} concernTitle={c.title} today={nowFor(s.user.id).toISOString().slice(0, 10)} />;
+  return <VisitCapture concernId={c.id} concernTitle={c.title} today={nowFor(s.user.id).toISOString().slice(0, 10)} knownClinics={listKnownFacilities(s.profile.id)} />;
 }

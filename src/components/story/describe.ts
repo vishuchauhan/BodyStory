@@ -28,10 +28,13 @@ export function describe(e: EvidenceRecord): { title: string; body: string | nul
     case "assumption": return { title: `“${c.text}”`, body: "Your interpretation — kept separate from what you observed.", details: [] };
     case "encounter": {
       const details: [string, string][] = [];
-      if (s(c.setting)) details.push(["Setting", String(c.setting)]);
+      if (s(c.facilityName)) details.push(["Clinic", String(c.facilityName) + (s(c.facilityAddress) ? ` — ${c.facilityAddress}` : "")]);
+      if (s(c.setting)) details.push(["Type of place", String(c.setting)]);
+      if (s(c.providerName)) details.push(["Provider", String(c.providerName)]);
+      if (s(c.followUpContact)) details.push(["Follow-up contact", String(c.followUpContact)]);
       if (s(c.reason)) details.push(["Reason", String(c.reason)]);
       details.push(["Visit notes available to you", c.notesAvailable === "yes" ? "Yes" : c.notesAvailable === "no" ? "No" : "Unknown"]);
-      details.push(["Captured by", c.captureMethod === "voice" ? "Voice note" : c.captureMethod === "document" ? "Document" : c.captureMethod === "seed" ? "Synthetic demo" : "Typed"]);
+      details.push(["Captured by", c.captureMethod === "voice" ? "Voice note" : c.captureMethod === "document" ? "Document" : c.captureMethod === "seed" ? "Synthetic demo" : c.captureMethod === "conversation" ? "Conversation with the Companion" : "Typed"]);
       if (c.extractedBy && c.extractedBy !== "manual") details.push(["Extraction", c.extractedBy === "claude" ? "Claude (AI), confirmed by you" : "Rule-based demo engine, confirmed by you"]);
       return { title: `${s(c.providerType) ?? "Healthcare visit"}`, body: s(c.date) ? null : "Visit date not recorded", details };
     }

@@ -14,7 +14,7 @@ interface DocInfo { documentId: string; status: string; note: string | null; tex
 
 const PROMPTS = ["Who did you see, and where?", "What did they think it might be?", "What did they recommend you do?", "Did they say how long it should take to improve?", "When should you go back, or what should make you go back sooner?"];
 
-export function VisitCapture({ concernId, concernTitle, today }: { concernId: string; concernTitle: string; today: string }) {
+export function VisitCapture({ concernId, concernTitle, today, knownClinics = [] }: { concernId: string; concernTitle: string; today: string; knownClinics?: { name: string; address: string | null }[] }) {
   const router = useRouter();
   const [stage, setStage] = useState<"method" | "input" | "review">("method");
   const [method, setMethod] = useState<Method>("text");
@@ -31,6 +31,11 @@ export function VisitCapture({ concernId, concernTitle, today }: { concernId: st
   const [dateUnknown, setDateUnknown] = useState(false);
   const [provider, setProvider] = useState("");
   const [setting, setSetting] = useState("");
+  const [facilityName, setFacilityName] = useState("");
+  const [facilityAddress, setFacilityAddress] = useState("");
+  const [providerName, setProviderName] = useState("");
+  const [reason, setReason] = useState("");
+  const [followUpContact, setFollowUpContact] = useState("");
   const [assessment, setAssessment] = useState("");
   const [management, setManagement] = useState<string[]>([]);
   const [expectation, setExpectation] = useState("");
@@ -87,7 +92,7 @@ export function VisitCapture({ concernId, concernTitle, today }: { concernId: st
       const r = await api<{ encounterId: string }>(`/api/concerns/${concernId}/encounters`, {
         method: "POST",
         json: {
-          encounter: { date: dateUnknown || !date ? null : date, dateConfirmed: !dateUnknown && !!date, providerType: provider || null, setting: setting || null, reason: null, notesAvailable: notes, captureMethod: method, extractedBy: ex?.engine ?? "manual" },
+          encounter: { date: dateUnknown || !date ? null : date, dateConfirmed: !dateUnknown && !!date, providerType: provider || null, setting: setting || null, reason: reason.trim() || null, facilityName: facilityName.trim() || null, facilityAddress: facilityAddress.trim() || null, providerName: providerName.trim() || null, followUpContact: followUpContact.trim() || null, notesAvailable: notes, captureMethod: method, extractedBy: ex?.engine ?? "manual" },
           sourceType, originalText: ex?.sourceText ?? text, documentId: doc?.documentId ?? null,
           items: { assessment: assessment || null, management: management.filter((m) => m.trim()), recoveryExpectation: expectation || null, followUp: followUp || null, reassessment: reassess || null },
           questions: questions.filter((q) => q.trim()),
@@ -179,7 +184,19 @@ export function VisitCapture({ concernId, concernTitle, today }: { concernId: st
               </Row>
               <div className="grid gap-5 sm:grid-cols-2">
                 <Row label="Who did you see?"><input aria-label="Provider" className={inputCls} value={provider} onChange={(e) => setProvider(e.target.value)} placeholder="Not available" data-testid="field-provider" />{quote(ex.data.providerType)}</Row>
-                <Row label="Where?"><input aria-label="Setting" className={inputCls} value={setting} onChange={(e) => setSetting(e.target.value)} placeholder="Not available" />{quote(ex.data.setting)}</Row>
+                <Row label="Type of place"><input aria-label="Setting" className={inputCls} value={setting} onChange={(e) => setSetting(e.target.value)} placeholder="e.g. walk-in clinic" />{quote(ex.data.setting)}</Row>
+              </div>
+              <div className="grid gap-5 sm:grid-cols-2">
+                <Row label="Clinic or hospital name (optional)">
+                  <input aria-label="Clinic name" list="known-clinics" className={inputCls} value={facilityName} maxLength={160} onChange={(e) => { setFacilityName(e.target.value); const k = knownClinics.find((x) => x.name === e.target.value); if (k?.address && !facilityAddress) setFacilityAddress(k.address); }} placeholder="Not available" data-testid="field-clinic" />
+                  <datalist id="known-clinics">{knownClinics.map((k) => <option key={k.name} value={k.name}>{k.address ?? ""}</option>)}</datalist>
+                  {knownClinics.length > 0 && <p className="mt-1 text-xs text-ink-faint">Suggestions come from clinics you&apos;ve recorded before.</p>}
+                </Row>
+                <Row label="Clinic address (optional)"><input aria-label="Clinic address" className={inputCls} value={facilityAddress} maxLength={300} onChange={(e) => setFacilityAddress(e.target.value)} placeholder="Not available" /></Row>
+              </div>
+              <div className="grid gap-5 sm:grid-cols-2">
+                <Row label="Provider name (optional)"><input aria-label="Provider name" className={inputCls} value={providerName} maxLength={120} onChange={(e) => setProviderName(e.target.value)} placeholder="Not available" /></Row>
+                <Row label="Reason for the visit"><input aria-label="Reason for visit" className={inputCls} value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} placeholder="Not available" /></Row>
               </div>
               <Row label="What did they think it might be?" missing={!assessment}><input aria-label="Assessment" className={inputCls} value={assessment} onChange={(e) => setAssessment(e.target.value)} placeholder="Not available — add it if you know" data-testid="field-assessment" />{quote(ex.data.assessment)}</Row>
               <Row label="What did they recommend?" missing={!management.length}>
@@ -196,6 +213,7 @@ export function VisitCapture({ concernId, concernTitle, today }: { concernId: st
               </Row>
               <Row label="What improvement should you expect?" missing={!expectation}><input aria-label="Expected recovery" className={inputCls} value={expectation} onChange={(e) => setExpectation(e.target.value)} placeholder="Not available" data-testid="field-expectation" />{quote(ex.data.recoveryExpectation)}</Row>
               <Row label="When should you follow up?" missing={!followUp}><input aria-label="Follow-up" className={inputCls} value={followUp} onChange={(e) => { setFollowUp(e.target.value); setRemind(parseDurationDays(e.target.value)); }} placeholder="Not available" data-testid="field-followup" />{quote(ex.data.followUp)}</Row>
+              <Row label="Who should you contact for follow-up? (optional)"><input aria-label="Follow-up contact" className={inputCls} value={followUpContact} maxLength={200} onChange={(e) => setFollowUpContact(e.target.value)} placeholder="Not available" /></Row>
               <Row label="What should make you go back sooner?" missing={!reassess}><input aria-label="When to seek reassessment" className={inputCls} value={reassess} onChange={(e) => setReassess(e.target.value)} placeholder="Not available" />{quote(ex.data.reassessment)}</Row>
               <Row label="Do you have the clinician's own notes or a visit summary?">
                 <div className="flex flex-wrap gap-2">{([["yes", "Yes"], ["no", "No"], ["unknown", "Not sure"]] as const).map(([v, l]) => <Chip key={v} selected={notes === v} onClick={() => setNotes(v)} className="min-h-0 px-3 py-1.5 text-sm" data-testid={`notes-${v}`}>{l}</Chip>)}</div>

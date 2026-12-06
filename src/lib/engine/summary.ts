@@ -60,6 +60,7 @@ export function buildHealthStory(b: ConcernBundle, opts: StoryOptions = {}, now 
         for (const i of items) lines.push({ text: `${label}: ${i.content.text}`, source: tag(i), ref: i.id });
       };
       if (s(enc.content.reason)) lines.push({ text: `Reason: ${enc.content.reason}`, source: tag(enc), ref: enc.id });
+      if (s(enc.content.followUpContact)) lines.push({ text: `Follow-up contact: ${enc.content.followUpContact}`, source: tag(enc), ref: enc.id });
       add("Assessment", "assessment");
       add("Recommended", "management");
       add("Expected recovery", "recovery_expectation");
@@ -67,7 +68,7 @@ export function buildHealthStory(b: ConcernBundle, opts: StoryOptions = {}, now 
       add("Come back sooner if", "reassessment");
       const date = s(enc.content.date);
       return {
-        heading: `${s(enc.content.providerType) ?? "Healthcare visit"}${s(enc.content.setting) ? `, ${enc.content.setting}` : ""} — ${date ? fmtDate(date + "T12:00:00") : "date not recorded"}`,
+        heading: `${[s(enc.content.providerType) ?? "Healthcare visit", s(enc.content.providerName)].filter(Boolean).join(" ")}${s(enc.content.facilityName) ? `, ${enc.content.facilityName}` : s(enc.content.setting) ? `, ${enc.content.setting}` : ""} — ${date ? fmtDate(date + "T12:00:00") : "date not recorded"}`,
         notesAvailable: (enc.content.notesAvailable as "yes" | "no" | "unknown") ?? "unknown",
         lines,
         ref: enc.id,
@@ -106,8 +107,13 @@ export function buildHealthStory(b: ConcernBundle, opts: StoryOptions = {}, now 
     changes: dedupe(changes),
     documents: b.documents.map((d) => ({ filename: d.filename, uploadedAt: d.uploadedAt })),
     missing: dedupe(missing),
-    questions: opts.includeQuestions === false ? [] : a.questions,
+    // Questions the person chose (saved in the story) take precedence over generated suggestions.
+    questions: opts.includeQuestions === false ? [] : savedQuestions(b).length ? savedQuestions(b) : a.questions,
   };
+}
+
+function savedQuestions(b: ConcernBundle) {
+  return b.evidence.filter((e) => e.kind === "question" && e.content.status !== "answered").map((e) => String(e.content.text)).slice(0, 10);
 }
 
 function dedupe(lines: Line[]) {
