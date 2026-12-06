@@ -6,7 +6,7 @@ import { motion } from "motion/react";
 import QRCode from "qrcode";
 import { BookOpen, Check, Copy, Download, Link2, Printer, ShieldCheck, Timer } from "lucide-react";
 import type { HealthStory } from "@/lib/engine/summary";
-import { storyToText } from "@/lib/engine/summary";
+import { SECTION_LABEL, storyToText, SUMMARY_SECTIONS, type SummarySection } from "@/lib/engine/summary";
 import { api, Button, Card, Chip, cx, inputCls, Notice, Spinner } from "@/components/ui";
 import { HealthStoryView } from "./HealthStoryView";
 import { fmt } from "@/components/story/describe";
@@ -20,19 +20,29 @@ export function SummaryStudio({ concernId, story: base, defaultName, shares }: {
   const [useName, setUseName] = useState(false);
   const [name, setName] = useState(defaultName);
   const [birthYear, setBirthYear] = useState("");
-  const [questions, setQuestions] = useState(true);
+  const [excluded, setExcluded] = useState<Set<SummarySection>>(new Set());
+  const questions = !excluded.has("questions");
+  const toggleSection = (k: SummarySection) => setExcluded((p) => { const n = new Set(p); if (n.has(k)) n.delete(k); else n.add(k); return n; });
   const [copied, setCopied] = useState(false);
 
   const story = useMemo<HealthStory>(() => ({
     ...base,
     patient: { name: useName && name.trim() ? name.trim() : null, birthYear: /^\d{4}$/.test(birthYear) ? birthYear : null, contact: null },
+    original: excluded.has("original") ? [] : base.original,
+    encounters: excluded.has("encounters") ? [] : base.encounters,
+    response: excluded.has("response") ? [] : base.response,
+    changes: excluded.has("changes") ? [] : base.changes,
+    documents: excluded.has("documents") ? [] : base.documents,
+    missing: excluded.has("missing") ? [] : base.missing,
     questions: questions ? base.questions : [],
-  }), [base, useName, name, birthYear, questions]);
+    excluded: [...excluded],
+  }), [base, useName, name, birthYear, questions, excluded]);
 
   const qs = new URLSearchParams();
   if (story.patient.name) qs.set("name", story.patient.name);
   if (story.patient.birthYear) qs.set("birthYear", story.patient.birthYear);
   if (!questions) qs.set("questions", "0");
+  if (excluded.size) qs.set("exclude", [...excluded].join(","));
   const q = qs.toString() ? `?${qs}` : "";
 
   const copy = async () => {
@@ -61,7 +71,16 @@ export function SummaryStudio({ concernId, story: base, defaultName, shares }: {
             {useName && <input aria-label="Name to show" className={cx(inputCls, "mt-2")} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />}
             <label className="mt-3 block text-sm font-bold" htmlFor="by">Birth year <span className="font-normal text-ink-faint">(optional)</span></label>
             <input id="by" inputMode="numeric" maxLength={4} className={cx(inputCls, "mt-1")} value={birthYear} onChange={(e) => setBirthYear(e.target.value.replace(/\D/g, ""))} placeholder="e.g. 1968" />
-            <label className="mt-3 flex items-center gap-2"><input type="checkbox" checked={questions} onChange={(e) => setQuestions(e.target.checked)} className="h-4 w-4 accent-forest" /> Include my questions</label>
+          </Card>
+
+          <Card className="p-5" data-testid="share-sections">
+            <p className="font-bold">Choose what to include</p>
+            <p className="text-sm text-ink-faint">The preview, PDF, reading mode and any new link show only what&apos;s ticked.</p>
+            <ul className="mt-3 space-y-1.5">
+              {SUMMARY_SECTIONS.map((k) => (
+                <li key={k}><label className="flex items-center gap-2"><input type="checkbox" checked={!excluded.has(k)} onChange={() => toggleSection(k)} className="h-4 w-4 accent-forest" data-testid={`include-${k}`} /> {SECTION_LABEL[k]}</label></li>
+              ))}
+            </ul>
           </Card>
 
           <Card className="space-y-2 p-5">
@@ -73,14 +92,14 @@ export function SummaryStudio({ concernId, story: base, defaultName, shares }: {
             <p className="pt-1 text-xs text-ink-faint">Reading mode shows a clean, large-type version for handing your device to a clinician. No account or app needed on their side.</p>
           </Card>
 
-          <ShareCard concernId={concernId} story={story} shares={shares} onChange={() => router.refresh()} />
+          <ShareCard concernId={concernId} story={story} shares={shares} exclude={[...excluded]} onChange={() => router.refresh()} />
         </aside>
       </div>
     </div>
   );
 }
 
-function ShareCard({ concernId, story, shares, onChange }: { concernId: string; story: HealthStory; shares: ShareRow[]; onChange: () => void }) {
+function ShareCard({ concernId, story, shares, onChange, exclude }: { concernId: string; story: HealthStory; shares: ShareRow[]; onChange: () => void; exclude: SummarySection[] }) {
   const [hours, setHours] = useState<1 | 24 | 72 | 168>(24);
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -99,7 +118,7 @@ function ShareCard({ concernId, story, shares, onChange }: { concernId: string; 
   const create = async () => {
     setBusy(true); setError(null);
     try {
-      const r = await api<{ url: string; expiresAt: string }>(`/api/concerns/${concernId}/shares`, { method: "POST", json: { hours, name: story.patient.name, birthYear: story.patient.birthYear, includeQuestions: story.questions.length > 0, consent: true } });
+      const r = await api<{ url: string; expiresAt: string }>(`/api/concerns/${concernId}/shares`, { method: "POST", json: { hours, name: story.patient.name, birthYear: story.patient.birthYear, includeQuestions: !exclude.includes("questions"), exclude, consent: true } });
       setLink(r); setConsent(false); onChange();
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
@@ -125,6 +144,7 @@ function ShareCard({ concernId, story, shares, onChange }: { concernId: string; 
             {EXPIRY.map(([h, l]) => <Chip key={h} role="radio" aria-checked={hours === h} selected={hours === h} onClick={() => setHours(h)} className="min-h-0 px-3 py-1.5 text-sm">{l}</Chip>)}
           </div>
           <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 h-4 w-4 accent-forest" data-testid="share-consent" /> I understand anyone with this link can view this summary, as shown, until it expires or I turn it off.</label>
+          <p className="rounded-xl bg-amber-soft px-3 py-2 text-xs text-[#4d3708] ring-1 ring-amber/50" data-testid="share-copies-warning">Turning a link off stops new views. It can&apos;t take back copies someone has already saved, printed, downloaded or screenshotted.</p>
           {error && <Notice tone="urgent">{error}</Notice>}
           <Button className="w-full" disabled={!consent || busy} onClick={create} data-testid="share-create">{busy ? <Spinner /> : <ShieldCheck className="h-4 w-4" />} Create link</Button>
         </div>

@@ -133,8 +133,35 @@ export default async function Landing() {
           </div>
         </section>
 
-        <section className="bg-forest py-20 text-ivory md:py-24">
-          <div className="mx-auto grid max-w-6xl gap-8 px-5 md:grid-cols-3 md:px-8">
+        <section className="bg-paper/70 py-20 md:py-28" aria-labelledby="real-stories" data-testid="real-stories">
+          <div className="mx-auto max-w-6xl px-5 md:px-8">
+            <p className="eyebrow">Real People. Real Stories.</p>
+            <h2 id="real-stories" className="mt-3 max-w-3xl font-display text-4xl text-forest md:text-5xl">“I thought it was a pulled muscle.”</h2>
+            <p className="mt-3 inline-flex rounded-full bg-terracotta/12 px-3 py-1 text-sm font-bold text-terracotta-deep ring-1 ring-terracotta/30">Fictional example, inspired by a common kind of experience — not a real patient</p>
+            <ol className="mt-10 grid gap-4 md:grid-cols-4">
+              {[
+                { when: "Week 1", t: "Notices a lump", b: "Mark feels a painless lump under his arm after push-ups and assumes he strained something." },
+                { when: "Week 2", t: "Gets it checked", b: "A walk-in clinic suggests rest and ice. No follow-up time is written down, and no notes are given to him." },
+                { when: "Week 5", t: "It keeps growing", b: "He isn't sure whether that matters, or whether he's allowed to go back. Weeks pass." },
+                { when: "With BodyStory", t: "A clear story to carry", b: "His own words, the visit as he remembers it, and the growth are in one place — with a prompt to get it re-evaluated and questions to ask." },
+              ].map((x, i) => (
+                <li key={x.t} className="rounded-[1.5rem] bg-paper p-5 ring-1 ring-line">
+                  <p className="text-xs font-bold uppercase tracking-wider text-ink-faint">{x.when}</p>
+                  <p className="mt-1 font-display text-xl text-forest">{i + 1}. {x.t}</p>
+                  <p className="mt-2 text-[0.95rem] text-ink-soft">{x.b}</p>
+                </li>
+              ))}
+            </ol>
+            <p className="mt-6 max-w-3xl text-ink-soft">BodyStory can&apos;t tell anyone what a lump is. It helps people notice change, remember their care, and know when to go back. Video stories from real people are planned; none are shown yet.</p>
+          </div>
+        </section>
+
+        <section className="bg-forest py-20 text-ivory md:py-24" aria-labelledby="trust-h">
+          <div className="mx-auto max-w-6xl px-5 md:px-8">
+            <h2 id="trust-h" className="font-display text-4xl md:text-5xl">Your story. Your data. Your choice.</h2>
+            <p className="mt-3 max-w-2xl text-ivory/80">A prototype — please use made-up details. <Link href="/privacy" className="font-bold text-ivory underline underline-offset-4">Read exactly how your information is handled</Link>.</p>
+          </div>
+          <div className="mx-auto mt-10 grid max-w-6xl gap-8 px-5 md:grid-cols-3 md:px-8">
             {[
               { icon: Lock, t: "Yours alone", b: "Stories are private to your space. Nothing is shared unless you create a link — and every link expires and can be turned off." },
               { icon: Stethoscope, t: "Built around your clinicians, not instead of them", b: "BodyStory doesn't diagnose, predict or recommend treatment. Nobody monitors it. It helps you bring a clear story to the people who can." },
@@ -160,6 +187,7 @@ export default async function Landing() {
         <div className="mx-auto max-w-6xl space-y-2 px-5 md:px-8">
           <p><b className="text-ink-soft">BodyStory is a prototype.</b> It is not a medical device, has not been clinically validated, and does not claim regulatory clearance or HIPAA compliance. Please use synthetic information. In an emergency, contact your local emergency services.</p>
           <p>Educational content is demonstration content that has not yet been clinically reviewed. Example people and stories are fictional.</p>
+          <p className="flex flex-wrap gap-4"><Link href="/privacy" className="font-bold text-ink-soft link-underline">Privacy</Link><Link href="/pricing" className="font-bold text-ink-soft link-underline">Pricing (proposed)</Link><Link href="/care" className="font-bold text-ink-soft link-underline">Find appropriate care</Link></p>
         </div>
       </footer>
     </div>

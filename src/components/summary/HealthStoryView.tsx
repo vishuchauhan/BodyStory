@@ -9,6 +9,7 @@ const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).jo
  * source tag so a reader can tell patient-reported from documented content.
  */
 export function HealthStoryView({ story, reader = false }: { story: HealthStory; reader?: boolean }) {
+  const off = (k: string) => !!story.excluded?.includes(k);
   const id = [story.patient.name, story.patient.birthYear && `born ${story.patient.birthYear}`, story.patient.contact].filter(Boolean).join(" · ");
   const H = ({ children }: { children: React.ReactNode }) => (
     <h2 className={cx("border-b border-line pb-1.5 font-bold uppercase tracking-[0.12em] text-forest", reader ? "mt-9 text-sm" : "mt-7 text-xs")}>{children}</h2>
@@ -33,10 +34,10 @@ export function HealthStoryView({ story, reader = false }: { story: HealthStory;
         <Legend />
       </header>
 
-      <Section title="What I originally noticed" lines={story.original} H={H} empty="Nothing recorded." />
+      {!off("original") && <Section title="What I originally noticed" lines={story.original} H={H} empty="Nothing recorded." />}
 
-      <H>Previous healthcare visits</H>
-      {story.encounters.length ? (
+      {!off("encounters") && <H>Previous healthcare visits</H>}
+      {off("encounters") ? null : story.encounters.length ? (
         <div className="mt-3 space-y-4">
           {story.encounters.map((e) => (
             <div key={e.ref} className="rounded-xl bg-white/70 p-4 ring-1 ring-line">
@@ -48,8 +49,8 @@ export function HealthStoryView({ story, reader = false }: { story: HealthStory;
         </div>
       ) : <p className="mt-2 text-ink-faint">No visits recorded.</p>}
 
-      <Section title="How it has responded" lines={story.response} H={H} empty="No updates recorded yet." />
-      <Section title="What has changed" lines={story.changes} H={H} empty="No changes recorded." />
+      {!off("response") && <Section title="How it has responded" lines={story.response} H={H} empty="No updates recorded yet." />}
+      {!off("changes") && <Section title="What has changed" lines={story.changes} H={H} empty="No changes recorded." />}
 
       {story.documents.length > 0 && (
         <>
@@ -58,7 +59,8 @@ export function HealthStoryView({ story, reader = false }: { story: HealthStory;
         </>
       )}
 
-      <Section title="Information not available" lines={story.missing} H={H} empty="No gaps identified." />
+      {!off("missing") && <Section title="Information not available" lines={story.missing} H={H} empty="No gaps identified." />}
+      {(story.excluded?.length ?? 0) > 0 && <p className="mt-6 text-sm italic text-ink-faint" data-testid="omitted-note">Some sections were left out by the patient.</p>}
 
       {story.questions.length > 0 && (
         <>

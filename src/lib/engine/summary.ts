@@ -19,9 +19,19 @@ export interface HealthStory {
   documents: { filename: string; uploadedAt: string }[];
   missing: Line[];
   questions: string[];
+  /** sections the patient chose to leave out (shown as omitted, never as "nothing recorded") */
+  excluded?: string[];
 }
 
-export interface StoryOptions { name?: string | null; birthYear?: string | null; contact?: string | null; includeQuestions?: boolean }
+export const SUMMARY_SECTIONS = ["original", "encounters", "response", "changes", "documents", "missing", "questions"] as const;
+export type SummarySection = (typeof SUMMARY_SECTIONS)[number];
+export const SECTION_LABEL: Record<SummarySection, string> = { original: "What I originally noticed", encounters: "Previous visits", response: "How it has responded", changes: "What has changed", documents: "Attached records", missing: "Information not available", questions: "My questions" };
+/** Parses a comma-separated exclude list from a URL or request. Unknown names are ignored. */
+export function parseExclude(v: string | null | undefined): SummarySection[] {
+  return (v ?? "").split(",").filter((x): x is SummarySection => (SUMMARY_SECTIONS as readonly string[]).includes(x));
+}
+
+export interface StoryOptions { name?: string | null; birthYear?: string | null; contact?: string | null; includeQuestions?: boolean; exclude?: SummarySection[] }
 
 const s = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
 const tag = (e: EvidenceRecord): SourceType => e.sourceType;
@@ -96,19 +106,22 @@ export function buildHealthStory(b: ConcernBundle, opts: StoryOptions = {}, now 
   const missing: Line[] = a.information.filter((g) => g.field !== "conflict").map((g) => ({ text: g.detail, source: "missing" as const }));
   if (!a.recovery.expectation) missing.push({ text: "Expected recovery: not documented, so progress can't be compared with an expectation.", source: "missing" });
 
+  const ex = new Set(opts.exclude ?? []);
+  if (opts.includeQuestions === false) ex.add("questions");
   return {
     generatedAt: now.toISOString(),
     synthetic: b.concern.synthetic,
     patient: { name: opts.name ?? null, birthYear: opts.birthYear ?? null, contact: opts.contact ?? null },
     concern: { title: b.concern.title, region: b.concern.region ? REGIONS[b.concern.region]?.name ?? b.concern.region : null, firstNoticed: s(first?.content.noticedWhen) ?? (first?.occurredAt ? fmtDate(first.occurredAt) : null) },
-    original,
-    encounters,
-    response,
-    changes: dedupe(changes),
-    documents: b.documents.map((d) => ({ filename: d.filename, uploadedAt: d.uploadedAt })),
-    missing: dedupe(missing),
+    original: ex.has("original") ? [] : original,
+    encounters: ex.has("encounters") ? [] : encounters,
+    response: ex.has("response") ? [] : response,
+    changes: ex.has("changes") ? [] : dedupe(changes),
+    documents: ex.has("documents") ? [] : b.documents.map((d) => ({ filename: d.filename, uploadedAt: d.uploadedAt })),
+    missing: ex.has("missing") ? [] : dedupe(missing),
     // Questions the person chose (saved in the story) take precedence over generated suggestions.
-    questions: opts.includeQuestions === false ? [] : savedQuestions(b).length ? savedQuestions(b) : a.questions,
+    excluded: [...ex],
+    questions: ex.has("questions") ? [] : savedQuestions(b).length ? savedQuestions(b) : a.questions,
   };
 }
 

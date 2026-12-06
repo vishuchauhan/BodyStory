@@ -24,9 +24,10 @@ export function ReminderCenter() {
     const fresh = (r.due as Due[]).filter((d) => !notified.current.has(d.id));
     if (fresh.length && typeof Notification !== "undefined" && Notification.permission === "granted") {
       for (const d of fresh) {
-        const opts = { body: `${d.concernTitle}: a quick update takes under a minute.`, tag: d.id, data: { url: `/checkins/${d.id}` } };
+        // Neutral wording: notifications can appear on a lock screen, so they never include health details or story titles.
+        const opts = { body: "You have a check-in ready. Open BodyStory when it suits you.", tag: d.id, data: { url: `/checkins/${d.id}` } };
         const reg = await navigator.serviceWorker?.getRegistration().catch(() => undefined);
-        if (reg) reg.showNotification("BodyStory check-in", opts); else new Notification("BodyStory check-in", opts);
+        if (reg) reg.showNotification("BodyStory", opts); else new Notification("BodyStory", opts);
       }
       fetch("/api/reminders", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ids: fresh.map((f) => f.id) }) });
     }

@@ -178,4 +178,15 @@ describe("60-Second Health Story (Service 6)", () => {
     expect(h.encounters[0].notesAvailable).toBe("no");
     expect(text).not.toMatch(/lymphoma|cancer/i);
   });
+  it("leaves out the sections the patient excluded, everywhere", () => {
+    const { b } = markLike();
+    const h = buildHealthStory(b, { exclude: ["encounters", "original"] }, NOW);
+    expect(h.encounters).toEqual([]);
+    expect(h.original).toEqual([]);
+    expect(h.excluded).toEqual(expect.arrayContaining(["encounters", "original"]));
+    const text = storyToText(h);
+    expect(text).not.toMatch(/Ice the area/);
+    expect(text).not.toMatch(/WHAT I ORIGINALLY NOTICED/);
+    expect(text).not.toMatch(/PREVIOUS HEALTHCARE VISITS/);
+  });
 });

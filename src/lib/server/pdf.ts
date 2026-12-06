@@ -65,8 +65,7 @@ export async function renderStoryPdf(h: HealthStory): Promise<Uint8Array> {
   text("Patient-reported information has not been verified by a clinician. Items marked 'Supplied document' appear in documents the patient provided.", { size: 8.5, color: FAINT, gap: 2 });
   rule();
 
-  section("What was originally noticed");
-  h.original.forEach((l) => item(l));
+  if (h.original.length) { section("What was originally noticed"); h.original.forEach((l) => item(l)); }
   if (h.encounters.length) {
     section("Previous healthcare encounters");
     for (const e of h.encounters) {
@@ -79,6 +78,7 @@ export async function renderStoryPdf(h: HealthStory): Promise<Uint8Array> {
   if (h.changes.length) { section("What has changed"); h.changes.forEach((l) => item(l)); }
   if (h.documents.length) { section("Attached records (held by patient)"); h.documents.forEach((d) => text(`- ${d.filename} (added ${fmtDate(d.uploadedAt)})`)); }
   if (h.missing.length) { section("Information not available"); h.missing.forEach((l) => item(l)); }
+  if (h.excluded?.length) text("Some sections were left out by the patient.", { gap: 1 });
   if (h.questions.length) { section("Questions the patient would like to discuss"); h.questions.forEach((q, i) => text(`${i + 1}. ${q}`, { gap: 1 })); }
 
   y -= 8; rule();

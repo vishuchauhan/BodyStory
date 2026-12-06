@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, animate, motion, useReducedMotion } from "motion/react";
-import { ArrowRight, ChevronDown, Layers, Minus, Plus, RotateCcw, Repeat2, X } from "lucide-react";
+import { ArrowRight, ChevronDown, Layers, Minus, Plus, RotateCcw, Repeat2, X, AlertTriangle } from "lucide-react";
 import { BodyFigure, SCHEMATIC_NOTE } from "./BodyFigure";
 import { REGION_BOXES } from "./geometry";
 import { LAYERS, REGION_IDS, type Box, type LayerId, type RegionId, type View } from "@/lib/anatomy-types";
@@ -297,72 +297,87 @@ function RegionPanel({ id, onClose, onShowLayers }: { id: RegionId; onClose: () 
       <div className="space-y-7 px-6 pb-7 pt-5">
         <p className="text-[1.05rem] leading-relaxed text-ink-soft">{r.summary}</p>
 
+        {/* 1. Common observations first — tapping one starts a conversation with the Companion */}
+        <section data-testid="region-observations">
+          <h3 className="eyebrow mb-2">Things people commonly notice here</h3>
+          <ul className="flex flex-wrap gap-2">{r.commonObservations.map((o) => (
+            <li key={o}><Link href={`/notice?region=${id}&q=${encodeURIComponent(`I've noticed ${o.charAt(0).toLowerCase() + o.slice(1)} — ${r.shortName.toLowerCase()}`)}`} className="inline-flex items-center gap-1 rounded-full bg-mint px-3 py-1.5 text-sm font-bold text-forest ring-1 ring-sage/70 transition hover:bg-sage/40">{o}<ArrowRight className="h-3.5 w-3.5" aria-hidden /></Link></li>
+          ))}</ul>
+          <p className="mt-2 text-xs text-ink-faint">Tap one to tell the Companion about it. These are observations, not explanations — the same observation can have very different causes.</p>
+        </section>
+
+        {/* 2. When to get evaluated — red signals medical evaluation */}
+        <section className="rounded-2xl bg-alert-soft/70 p-5 ring-1 ring-alert/40" data-testid="region-evaluation">
+          <h3 className="flex items-center gap-2 font-display text-xl text-[#5a1d16]"><AlertTriangle className="h-5 w-5 text-alert" aria-hidden />When to get evaluated</h3>
+          <ul className="mt-3 space-y-2">{r.careGuidance.map((g) => <li key={g} className="flex gap-2.5 text-[0.95rem] leading-relaxed text-[#4d1a14]"><span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-alert" />{g}</li>)}</ul>
+          <Link href="/care" className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-bold text-alert ring-1 ring-alert/50">Find appropriate care <ArrowRight className="h-4 w-4" aria-hidden /></Link>
+          <p className="mt-2 text-xs text-[#5a1d16]/80">Demonstration guidance — not yet clinically reviewed. If you feel seriously unwell, call 911 or seek emergency care.</p>
+        </section>
+
         <Link href={`/notice?region=${id}`} className="flex items-center justify-between gap-3 rounded-2xl bg-terracotta px-5 py-4 font-bold text-white shadow-[0_10px_30px_-14px_rgb(168_95_74)] transition hover:bg-terracotta-deep" data-testid="notice-here">
           I&apos;ve noticed a change here <ArrowRight className="h-5 w-5" aria-hidden />
         </Link>
 
-        <section>
-          <div className="mb-3 flex items-center justify-between">
-            <h3 className="eyebrow">What lies here</h3>
-            <button onClick={() => onShowLayers(r.focusLayers)} className="text-sm font-bold text-forest link-underline">Show these layers</button>
-          </div>
-          <div className="space-y-4">
-            {byLayer.map(([layer, items]) => (
-              <div key={layer}>
-                <p className="mb-1.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ink-faint">
-                  <span className="h-2.5 w-2.5 rounded-sm" style={{ background: LAYER_SWATCH[layer] }} aria-hidden />
-                  {LAYERS.find((l) => l.id === layer)?.label}
-                </p>
-                <ul className="space-y-2">
-                  {items.map((s) => (
-                    <li key={s.name} className="rounded-xl bg-ivory/70 px-3.5 py-2.5">
-                      <p className="font-bold text-charcoal">{s.name}</p>
-                      <p className="text-sm leading-relaxed text-ink-soft">{s.function}</p>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </section>
+        {/* 3. Beneath the surface — expandable */}
+        <details className="group rounded-2xl ring-1 ring-line" data-testid="region-beneath">
+          <summary className="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 font-display text-xl text-forest">Beneath the surface<ChevronDown className="h-5 w-5 transition group-open:rotate-180" aria-hidden /></summary>
+          <div className="space-y-6 px-4 pb-5">
+          <section>
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="eyebrow">What lies here</h3>
+              <button onClick={() => onShowLayers(r.focusLayers)} className="text-sm font-bold text-forest link-underline">Show these layers</button>
+            </div>
+            <div className="space-y-4">
+              {byLayer.map(([layer, items]) => (
+                <div key={layer}>
+                  <p className="mb-1.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ink-faint">
+                    <span className="h-2.5 w-2.5 rounded-sm" style={{ background: LAYER_SWATCH[layer] }} aria-hidden />
+                    {LAYERS.find((l) => l.id === layer)?.label}
+                  </p>
+                  <ul className="space-y-2">
+                    {items.map((s) => (
+                      <li key={s.name} className="rounded-xl bg-ivory/70 px-3.5 py-2.5">
+                        <p className="font-bold text-charcoal">{s.name}</p>
+                        <p className="text-sm leading-relaxed text-ink-soft">{s.function}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </section>
+            <section className="rounded-2xl bg-ivory-deep/70 p-5">
+            <h3 className="font-display text-xl text-forest">Why it&apos;s hard to tell from the outside</h3>
+            <ul className="mt-3 space-y-2.5">{r.uncertainty.map((u) => <li key={u} className="flex gap-2.5 text-[0.97rem] leading-relaxed"><span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-terracotta" />{u}</li>)}</ul>
+          </section>
+            </div>
+        </details>
 
-        <section>
-          <h3 className="eyebrow mb-2">Things people commonly notice here</h3>
-          <ul className="flex flex-wrap gap-2">{r.commonObservations.map((o) => <li key={o} className="rounded-full bg-mint px-3 py-1 text-sm text-forest">{o}</li>)}</ul>
-          <p className="mt-2 text-xs text-ink-faint">These are observations, not explanations. The same observation can have very different causes.</p>
-        </section>
-
-        <section className="rounded-2xl bg-ivory-deep/70 p-5">
-          <h3 className="font-display text-xl text-forest">Why it&apos;s hard to tell from the outside</h3>
-          <ul className="mt-3 space-y-2.5">{r.uncertainty.map((u) => <li key={u} className="flex gap-2.5 text-[0.97rem] leading-relaxed"><span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-terracotta" />{u}</li>)}</ul>
-        </section>
-
-        <section>
-          <h3 className="eyebrow mb-2">When it&apos;s worth getting checked</h3>
-          <ul className="space-y-2">{r.careGuidance.map((g) => <li key={g} className="rounded-xl border-l-4 border-amber bg-amber-soft/60 px-4 py-2.5 text-[0.95rem]">{g}</li>)}</ul>
-          <p className="mt-2 text-xs text-ink-faint">Demonstration guidance — not yet clinically reviewed. If you feel seriously unwell, seek urgent care.</p>
-        </section>
-
-        <section>
-          <h3 className="eyebrow mb-2">Describing a change to a clinician</h3>
-          <ol className="space-y-2">{r.communicate.map((c, i) => <li key={c} className="flex gap-3 text-[0.97rem]"><span className="font-display text-lg leading-6 text-sage-deep">{i + 1}</span>{c}</li>)}</ol>
-        </section>
-
-        <section>
-          <h3 className="eyebrow mb-2">Questions people ask</h3>
-          <div className="divide-y divide-line rounded-2xl ring-1 ring-line">
-            {r.questions.map((q, i) => (
-              <div key={q.q}>
-                <button className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left font-bold" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>
-                  {q.q}<ChevronDown className={cx("h-4 w-4 shrink-0 transition", open === i && "rotate-180")} aria-hidden />
-                </button>
-                <AnimatePresence initial={false}>
-                  {open === i && <motion.p initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden px-4 pb-3 text-[0.95rem] leading-relaxed text-ink-soft">{q.a}</motion.p>}
-                </AnimatePresence>
-              </div>
-            ))}
-          </div>
-        </section>
+        {/* 4. Additional details */}
+        <details className="group rounded-2xl ring-1 ring-line" data-testid="region-more">
+          <summary className="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 font-display text-xl text-forest">Additional details<ChevronDown className="h-5 w-5 transition group-open:rotate-180" aria-hidden /></summary>
+          <div className="space-y-6 px-4 pb-5">
+          <section>
+            <h3 className="eyebrow mb-2">Describing a change to a clinician</h3>
+            <ol className="space-y-2">{r.communicate.map((c, i) => <li key={c} className="flex gap-3 text-[0.97rem]"><span className="font-display text-lg leading-6 text-sage-deep">{i + 1}</span>{c}</li>)}</ol>
+          </section>
+            <section>
+            <h3 className="eyebrow mb-2">Questions people ask</h3>
+            <div className="divide-y divide-line rounded-2xl ring-1 ring-line">
+              {r.questions.map((q, i) => (
+                <div key={q.q}>
+                  <button className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left font-bold" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>
+                    {q.q}<ChevronDown className={cx("h-4 w-4 shrink-0 transition", open === i && "rotate-180")} aria-hidden />
+                  </button>
+                  <AnimatePresence initial={false}>
+                    {open === i && <motion.p initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden px-4 pb-3 text-[0.95rem] leading-relaxed text-ink-soft">{q.a}</motion.p>}
+                  </AnimatePresence>
+                </div>
+              ))}
+            </div>
+          </section>
+            </div>
+        </details>
 
         {story && (
           <Link href={`/explore/learn/${story.slug}`} className="block rounded-2xl bg-forest p-5 text-ivory transition hover:bg-forest-soft">
