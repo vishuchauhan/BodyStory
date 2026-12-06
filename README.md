@@ -1,25 +1,46 @@
-# BodyStory
+# BodyStory 🌱
 
 *Every change has a story.* Understand your body. Remember your care. Carry your story forward.
 
-BodyStory is a consumer web app that helps a person:
-
-- tell the **BodyStory Companion** what's happening, in their own words, by typing or speaking;
-- notice a change in their body;
-- explore the anatomy involved;
-- keep what they observed apart from what they assume;
-- record what happened at appointments, with the source of every detail;
-- track how things change through short check-ins;
-- carry a clear, source-tagged one-page summary to the next clinician;
-- know what kind of care to look for, and find it nearby;
-- see every health story as a plant in **My Health Garden**.
+▶️ **Demo video (5:42):** https://youtu.be/I8RbYA7J5C0
 
 > **Prototype.** Please use synthetic information only.
 >
 > - Not a medical device. No claims of clinical validation, regulatory clearance or HIPAA compliance.
 > - Does not diagnose, predict disease or recommend treatment.
-> - Nobody monitors it.
+> - Nobody monitors it, and it never contacts a clinician on your behalf.
 > - Educational content is demonstration content and has not been clinically reviewed.
+
+## The problem
+
+Someone notices a lump after a workout and assumes it's a pulled muscle. A clinic agrees, they ice it, and they wait. It grows. By the time they see the right doctor, weeks have passed, and in a 15-minute appointment they can't remember when it started, whether it changed, or what the last clinic said.
+
+Nobody did anything wrong. **The story got lost between visits.** BodyStory is built around three gaps:
+
+| Gap | The question it answers |
+|---|---|
+| **Understanding** | What did I observe, what did I assume, and what has actually been confirmed? |
+| **Information** | What was said at the visit, and what never got written down? |
+| **Recovery / follow-up** | Is the plan working, and when should I go back? |
+
+## Features
+
+- **BodyStory Companion.** Describe what's happening in your own words, typed or spoken. Every captured fact is tagged *You said*, *You chose* or *You edited*, and the AI may only record what it can quote from you. Contradictions are kept and shown, never silently resolved. Nothing is saved until you review and consent.
+- **Care alerts from fixed rules, not AI.** Red means *get evaluated*, amber means *follow up*, and emergencies get a *Call 911* button. Calm, specific wording; no diagnoses, no probabilities.
+- **Explore your body.** Tap a region to see what people commonly notice there, when to get evaluated, and the anatomy beneath the surface.
+- **Health stories.** A timeline of observations, visits (clinic, provider, what was said and recommended, follow-up) and 30-second check-ins. Missing details are marked *Not available*, never guessed.
+- **Three-Gap view and Evidence map.** See what you observed vs. interpreted vs. what records establish, and what is still missing.
+- **Questions for my doctor.** Condition-specific suggestions you edit, choose and print.
+- **60-Second Health Story.** A one-page, source-labelled summary for your next clinician: print, PDF, physician reading mode, or a share link that expires and can be turned off. You choose which sections to include.
+- **My Health Garden.** Each story is a plant that grows when you *document*, not when you heal. Plants never die; there are no streaks, points or leaderboards.
+- **Find appropriate care.** Explains which kind of care fits, and searches nearby using only the care type and the location you choose. Your symptoms are never sent.
+- **Privacy and trust.** Private spaces, consent before saving, export and permanent delete at any time.
+
+## Tech stack
+
+Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS v4 · SQLite (`node:sqlite`) · Anthropic Claude (server-side, structured output) · Zod · Vitest · Playwright
+
+**Tests:** 44 unit/integration tests (Vitest) and 19 end-to-end tests (Playwright, desktop, tablet and mobile), all passing at the time of submission.
 
 ## Run it
 
@@ -113,3 +134,7 @@ You can also load synthetic scenarios A–F from **Today**, **Health Garden** or
 - **Clinic autocomplete** suggests clinics the person has recorded before; it doesn't query an external directory.
 - **Clinical content, protocols and question banks are demonstration material** and have not been clinically reviewed.
 - **Pricing is a proposal.** There are no payments or paid features.
+
+## License
+
+[MIT](LICENSE) © 2026 Vishu Chauhan. Medical content and safety protocols in this repository are demonstration material only and must not be used for real clinical decisions.
