@@ -1,0 +1,23 @@
+# dependencies & build output
+node_modules
+.next
+out
+*.tsbuildinfo
+next-env.d.ts
+
+# secrets — never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.claude/settings.local.json
+
+# local databases and anything users upload (may contain health information)
+data/
+uploads/
+
+# test artifacts
+test-results
+playwright-report
+coverage
