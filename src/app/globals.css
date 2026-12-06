@@ -99,3 +99,8 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
   .print-page { box-shadow: none !important; border: 0 !important; margin: 0 !important; max-width: none !important; padding: 0 !important; }
   @page { margin: 16mm; }
 }
+
+/* Health Garden: a gentle sway. Off when the person prefers reduced motion. */
+@keyframes plant-sway { 0%, 100% { transform: rotate(-1.2deg); } 50% { transform: rotate(1.2deg); } }
+.plant-sway { animation: plant-sway 6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .plant-sway { animation: none; } }

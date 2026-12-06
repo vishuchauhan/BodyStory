@@ -33,6 +33,25 @@ const toSchedule = (r: Row): Schedule => ({
 });
 
 // ---------- Concerns ----------
+export function listArchivedConcerns(profileId: string): Concern[] {
+  return (db().prepare(`SELECT * FROM concerns WHERE profile_id = ? AND status = 'archived' ORDER BY updated_at DESC`).all(profileId) as Row[]).map(toConcern);
+}
+
+/** Manual links between stories. The person decides; BodyStory never assumes two concerns are connected. */
+export function linkConcerns(profileId: string, a: string, b: string) {
+  if (a === b) throw new HttpError(400, "A story can't be linked to itself");
+  getConcern(profileId, a); getConcern(profileId, b);
+  const [x, y] = a < b ? [a, b] : [b, a];
+  db().prepare(`INSERT OR IGNORE INTO concern_links (profile_id, a_id, b_id, created_at) VALUES (?, ?, ?, ?)`).run(profileId, x, y, new Date().toISOString());
+}
+export function unlinkConcerns(profileId: string, a: string, b: string) {
+  const [x, y] = a < b ? [a, b] : [b, a];
+  db().prepare(`DELETE FROM concern_links WHERE profile_id = ? AND a_id = ? AND b_id = ?`).run(profileId, x, y);
+}
+export function linkedConcerns(profileId: string, id: string): { id: string; title: string }[] {
+  return (db().prepare(`SELECT c.id, c.title FROM concern_links l JOIN concerns c ON c.id = CASE WHEN l.a_id = ? THEN l.b_id ELSE l.a_id END WHERE l.profile_id = ? AND (l.a_id = ? OR l.b_id = ?)`).all(id, profileId, id, id) as Row[]).map((r) => ({ id: String(r.id), title: String(r.title) }));
+}
+
 /** Clinics this profile has recorded before (for autocomplete). Only names/addresses the person typed. */
 export function listKnownFacilities(profileId: string): { name: string; address: string | null }[] {
   const rows = db().prepare(`SELECT content FROM evidence WHERE profile_id = ? AND kind = 'encounter' ORDER BY recorded_at DESC`).all(profileId) as { content: string }[];

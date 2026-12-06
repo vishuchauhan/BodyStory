@@ -23,7 +23,7 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
-export function StoryWorkspace({ bundle, analysis, isNew, highlight, initialTab, now, suggestions }: { bundle: ConcernBundle; analysis: GapAnalysis; isNew: boolean; highlight: string | null; initialTab: Tab; now: string; suggestions: SuggestedQuestion[] }) {
+export function StoryWorkspace({ bundle, analysis, isNew, highlight, initialTab, now, suggestions, links = [], others = [] }: { bundle: ConcernBundle; analysis: GapAnalysis; isNew: boolean; highlight: string | null; initialTab: Tab; now: string; suggestions: SuggestedQuestion[]; links?: { id: string; title: string }[]; others?: { id: string; title: string }[] }) {
   const [tab, setTab] = useState<Tab>(initialTab);
   const [welcome, setWelcome] = useState(isNew);
   const [panel, setPanel] = useState<null | "observe" | "schedule">(null);
@@ -34,7 +34,7 @@ export function StoryWorkspace({ bundle, analysis, isNew, highlight, initialTab,
   const remove = async () => {
     if (!window.confirm(`Permanently delete "${c.title}" and everything in it (visits, documents, check-ins, share links)? This can't be undone.`)) return;
     await api(`/api/concerns/${c.id}`, { method: "DELETE" });
-    router.push("/story");
+    router.push("/garden");
     router.refresh();
   };
 
@@ -55,7 +55,7 @@ export function StoryWorkspace({ bundle, analysis, isNew, highlight, initialTab,
       <header className="grid gap-6 md:grid-cols-[1fr_auto] md:items-end">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <Link href="/story" className="eyebrow hover:text-forest">My Story</Link>
+            <Link href="/garden" className="eyebrow hover:text-forest">Health Garden</Link>
             <span className="eyebrow">/</span>
             <span className="eyebrow">{c.region ? REGIONS[c.region]?.shortName : "General"}</span>
             {c.synthetic && <SyntheticBadge />}
@@ -118,7 +118,13 @@ export function StoryWorkspace({ bundle, analysis, isNew, highlight, initialTab,
               <ul className="mt-2 space-y-1.5 text-sm">{bundle.documents.map((d) => <li key={d.id}><a href={`/api/documents/${d.id}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-forest link-underline"><FileText className="h-4 w-4" /> {d.filename}</a></li>)}</ul>
             </section>
           )}
+          <LinkedStories concernId={c.id} links={links} others={others} />
           <section className="flex flex-wrap gap-3 px-1 text-sm">
+            {c.status === "archived" ? (
+              <button onClick={async () => { await api(`/api/concerns/${c.id}`, { method: "PATCH", json: { status: "active" } }); router.refresh(); }} className="font-bold text-ink-soft link-underline">Reopen from archive</button>
+            ) : (
+              <button onClick={async () => { await api(`/api/concerns/${c.id}`, { method: "PATCH", json: { status: "archived" } }); router.push("/garden"); router.refresh(); }} className="font-bold text-ink-soft link-underline">Archive</button>
+            )}
             {c.status !== "resolved" ? (
               <button onClick={async () => { await api(`/api/concerns/${c.id}`, { method: "PATCH", json: { status: "resolved" } }); router.refresh(); }} className="font-bold text-ink-soft link-underline">Mark as resolved</button>
             ) : (
@@ -182,5 +188,31 @@ function ObservePanel({ concernId, onDone }: { concernId: string; onDone: () => 
         <Button size="sm" onClick={save} disabled={!what.trim()}>Add observation</Button>
       </div>
     </motion.div>
+  );
+}
+
+function LinkedStories({ concernId, links, others }: { concernId: string; links: { id: string; title: string }[]; others: { id: string; title: string }[] }) {
+  const router = useRouter();
+  const [pick, setPick] = useState("");
+  const candidates = others.filter((o) => o.id !== concernId && !links.some((l) => l.id === o.id));
+  if (!links.length && !candidates.length) return null;
+  const link = async () => { if (!pick) return; await api(`/api/concerns/${concernId}/links`, { method: "POST", json: { otherId: pick } }); setPick(""); router.refresh(); };
+  const unlink = async (otherId: string) => { await api(`/api/concerns/${concernId}/links`, { method: "DELETE", json: { otherId } }); router.refresh(); };
+  return (
+    <section className="rounded-[1.5rem] bg-paper p-5 ring-1 ring-line" data-testid="linked-stories">
+      <p className="font-bold">Linked stories</p>
+      <p className="mt-0.5 text-xs text-ink-faint">Only you decide whether two stories are related — BodyStory never assumes it.</p>
+      {links.length > 0 && <ul className="mt-2 space-y-1 text-sm">{links.map((l) => <li key={l.id} className="flex items-center justify-between gap-2"><Link href={`/story/${l.id}`} className="text-forest link-underline">{l.title}</Link><button onClick={() => unlink(l.id)} className="text-xs font-bold text-ink-faint hover:text-alert">Unlink</button></li>)}</ul>}
+      {candidates.length > 0 && (
+        <div className="mt-3 flex gap-2">
+          <label htmlFor="link-pick" className="sr-only">Link another story</label>
+          <select id="link-pick" value={pick} onChange={(e) => setPick(e.target.value)} className="min-w-0 flex-1 rounded-full bg-ivory px-3 py-1.5 text-sm ring-1 ring-line">
+            <option value="">Link another story…</option>
+            {candidates.map((o) => <option key={o.id} value={o.id}>{o.title}</option>)}
+          </select>
+          <Button size="sm" variant="secondary" onClick={link} disabled={!pick}>Link</Button>
+        </div>
+      )}
+    </section>
   );
 }

@@ -1,7 +1,7 @@
 // BodyStory service worker.
 // Caches ONLY public, non-personal assets (static build files, fonts, icons and public education pages).
 // Personal pages and every /api/ response are never cached.
-const CACHE = "bodystory-public-v2";
+const CACHE = "bodystory-public-v3";
 const PUBLIC_PAGES = ["/", "/explore", "/explore/learn", "/explore/prepare", "/offline"];
 const PRIVATE = [/^\/api\//, /^\/today/, /^\/story/, /^\/checkins/, /^\/profile/, /^\/s\//, /^\/read\//, /^\/notice/];
 

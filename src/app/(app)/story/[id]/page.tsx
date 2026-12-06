@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { getSession, HttpError, nowFor } from "@/lib/server/session";
-import { getBundle } from "@/lib/server/repo";
+import { getBundle, linkedConcerns, listConcerns } from "@/lib/server/repo";
 import { analyze } from "@/lib/engine/gaps";
 import { StoryWorkspace } from "@/components/story/StoryWorkspace";
 import { suggestPhysicianQuestions } from "@/lib/content/physician-questions";
@@ -17,5 +17,5 @@ export default async function StoryPage({ params, searchParams }: { params: Prom
   const now = nowFor(s.user.id);
   const tab = sp.tab === "gaps" || sp.tab === "map" || sp.tab === "questions" ? sp.tab : "timeline";
   const analysis = analyze(bundle, now);
-  return <StoryWorkspace bundle={bundle} analysis={analysis} suggestions={suggestPhysicianQuestions(bundle, analysis)} isNew={sp.new === "1"} highlight={sp.highlight ?? null} initialTab={tab} now={now.toISOString()} />;
+  return <StoryWorkspace bundle={bundle} analysis={analysis} suggestions={suggestPhysicianQuestions(bundle, analysis)} links={linkedConcerns(s.profile.id, id)} others={listConcerns(s.profile.id).map((c) => ({ id: c.id, title: c.title }))} isNew={sp.new === "1"} highlight={sp.highlight ?? null} initialTab={tab} now={now.toISOString()} />;
 }

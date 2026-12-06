@@ -75,7 +75,7 @@ export default async function TodayPage() {
             {upcoming.length > 0 && <ul className="mt-3 space-y-1 text-sm text-ink-faint">{upcoming.map((x) => <li key={x.id}>{x.concernTitle} · {fmt(x.dueAt)}</li>)}</ul>}
           </section>
           <section>
-            <div className="flex items-end justify-between"><h2 className="font-display text-2xl text-forest">Your stories</h2><Link href="/story" className="text-sm font-bold link-underline">All stories</Link></div>
+            <div className="flex items-end justify-between"><h2 className="font-display text-2xl text-forest">Your stories</h2><Link href="/garden" className="text-sm font-bold link-underline">My Health Garden</Link></div>
             {concerns.length ? (
               <ul className="mt-4 space-y-3">{bundles.slice(0, 4).map((b) => (
                 <li key={b.concern.id}><Link href={`/story/${b.concern.id}`} className="flex items-center justify-between gap-3 rounded-[1.25rem] bg-paper p-5 ring-1 ring-line hover:ring-forest/40">

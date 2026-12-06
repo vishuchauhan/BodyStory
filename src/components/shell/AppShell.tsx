@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { BookHeart, CalendarCheck2, CircleUserRound, Compass, Plus, SunMedium } from "lucide-react";
+import { Sprout, CalendarCheck2, CircleUserRound, Compass, Plus, SunMedium } from "lucide-react";
 import { Logo } from "./Logo";
 import { cx } from "@/components/ui";
 import { ReminderCenter } from "./ReminderCenter";
@@ -20,14 +20,14 @@ export interface ShellInfo {
 const NAV = [
   { href: "/today", label: "Today", icon: SunMedium },
   { href: "/explore", label: "Explore", icon: Compass },
-  { href: "/story", label: "My Story", icon: BookHeart },
+  { href: "/garden", label: "Health Garden", short: "Garden", icon: Sprout },
   { href: "/checkins", label: "Check-ins", icon: CalendarCheck2 },
   { href: "/profile", label: "Profile", icon: CircleUserRound },
 ];
 
 export function AppShell({ info, children }: { info: ShellInfo; children: React.ReactNode }) {
   const path = usePathname();
-  const active = (href: string) => path === href || path.startsWith(href + "/");
+  const active = (href: string) => path === href || path.startsWith(href + "/") || (href === "/garden" && path.startsWith("/story"));
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-40 border-b border-line/70 bg-ivory/85 backdrop-blur-md no-print">
@@ -76,7 +76,7 @@ export function AppShell({ info, children }: { info: ShellInfo; children: React.
                 <Link href={n.href} aria-current={on ? "page" : undefined} className={cx("relative flex flex-col items-center gap-0.5 py-2.5 text-[0.72rem] font-bold", on ? "text-forest" : "text-ink-faint")}>
                   {on && <motion.span layoutId="tab-dot" className="absolute top-1 h-1 w-6 rounded-full bg-forest" />}
                   <n.icon className="h-[1.35rem] w-[1.35rem]" strokeWidth={on ? 2.3 : 1.8} aria-hidden />
-                  {n.label}
+                  {"short" in n ? n.short : n.label}
                   {n.href === "/checkins" && info.dueCount > 0 && <span className="absolute right-[22%] top-1.5 h-2.5 w-2.5 rounded-full bg-terracotta ring-2 ring-paper" aria-label={`${info.dueCount} due`} />}
                 </Link>
               </li>
