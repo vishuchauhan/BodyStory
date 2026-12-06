@@ -1,4 +1,5 @@
 "use client";
+import { CareAlert } from "@/components/ui/CareAlert";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
@@ -11,17 +12,11 @@ import { api, Button, cx, inputCls, Notice } from "@/components/ui";
 
 const STATUS_COLOR: Record<ChangeStatus, string> = { improving: "#7FA08A", unchanged: "#A9B3AE", worsening: "#D9A441", uncertain: "#DCDACD" };
 
-export function SafetyBanner({ analysis }: { analysis: GapAnalysis }) {
+export function SafetyBanner({ analysis, concernId }: { analysis: GapAnalysis; concernId?: string }) {
   if (!analysis.safety.length) return null;
   return (
     <div className="space-y-3" data-testid="safety-banner">
-      {analysis.safety.map((s) => (
-        <Notice key={s.id} tone={s.level === "urgent" ? "urgent" : "attention"} title={s.title}>
-          <p>{s.body}</p>
-          <ul className="mt-2 flex flex-wrap gap-2">{s.actions.map((a) => <li key={a} className="rounded-full bg-white/70 px-3 py-1 text-sm font-bold">{a}</li>)}</ul>
-          <p className="mt-2 text-xs opacity-80">{RESPONSIBILITY_NOTE}</p>
-        </Notice>
-      ))}
+      {analysis.safety.map((s) => <CareAlert key={s.id} g={s} concernId={concernId} />)}
     </div>
   );
 }

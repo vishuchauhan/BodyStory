@@ -68,7 +68,7 @@ export function StoryWorkspace({ bundle, analysis, isNew, highlight, initialTab,
         </div>
       </header>
 
-      <div className="mt-6"><SafetyBanner analysis={analysis} /></div>
+      <div className="mt-6"><SafetyBanner analysis={analysis} concernId={bundle.concern.id} /></div>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_300px]">
         <div className="min-w-0">

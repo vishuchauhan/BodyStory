@@ -108,9 +108,14 @@ export const EncounterContent = z.object({
   providerType: z.string().max(120).nullable(),
   setting: z.string().max(160).nullable().default(null),
   reason: z.string().max(500).nullable().default(null),
+  /** Encounter Accountability Ledger — all optional; never invented. */
+  facilityName: z.string().max(160).nullable().default(null),
+  facilityAddress: z.string().max(300).nullable().default(null),
+  providerName: z.string().max(120).nullable().default(null),
+  followUpContact: z.string().max(200).nullable().default(null),
   /** Does the person have access to the clinician's own notes/visit summary? */
   notesAvailable: z.enum(["yes", "no", "unknown"]).default("unknown"),
-  captureMethod: z.enum(["voice", "text", "document", "seed"]).default("text"),
+  captureMethod: z.enum(["voice", "text", "document", "seed", "conversation"]).default("text"),
   extractedBy: z.enum(["claude", "rules", "manual"]).default("manual"),
 });
 export type EncounterContent = z.infer<typeof EncounterContent>;
@@ -174,7 +179,7 @@ export interface Relation {
   type: RelationType;
 }
 
-export const TEMPLATES = ["lump-swelling", "injury", "fatigue", "skin", "joint", "general"] as const;
+export const TEMPLATES = ["lump-swelling", "injury", "fatigue", "skin", "joint", "urinary", "headache", "digestive", "general"] as const;
 export type ConcernTemplate = (typeof TEMPLATES)[number];
 
 export interface Concern {

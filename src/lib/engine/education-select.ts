@@ -1,6 +1,6 @@
 // Selects reviewed education topics + safety guidance for an in-progress observation (client-safe).
-import { SAFETY, type SafetyGuidance } from "../content/education";
-import { hasRedFlag } from "./text";
+import type { SafetyGuidance } from "../content/education";
+import { assessSafety } from "./protocols";
 import type { ConcernTemplate } from "../domain";
 
 export interface ObsAnswers {
@@ -24,8 +24,6 @@ export function selectEducation(a: ObsAnswers): { topics: string[]; safety: Safe
   if (a.template === "fatigue") topics.push("fatigue-pattern");
   if (a.template === "skin") topics.push("skin-change");
   if (!topics.length) topics.push("symptom-not-diagnosis");
-  const safety: SafetyGuidance[] = [];
-  if (hasRedFlag([a.what, a.freeText, a.assumption].filter(Boolean).join(". "))) safety.push(SAFETY["red-flags"]);
-  if (isLump && a.changing === "growing") safety.push(SAFETY["growing-lump"]);
+  const safety: SafetyGuidance[] = assessSafety({ template: a.template, text: [a.what, a.freeText].filter(Boolean).join(". "), growing: a.changing === "growing", worsening: a.changing === "growing" });
   return { topics: [...new Set(topics)], safety };
 }

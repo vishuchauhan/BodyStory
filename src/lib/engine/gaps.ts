@@ -3,8 +3,9 @@
 // anything not recorded is reported as "Not available".
 import type { ChangeStatus, ConcernBundle, ConcernTemplate, EvidenceRecord, Size } from "../domain";
 import { CHANGE_LABEL } from "../domain";
-import { SAFETY, type SafetyGuidance } from "../content/education";
-import { changeSignals, hasRedFlag, HEDGE, mentionsNewObservation, parseDurationDays } from "./text";
+import type { SafetyGuidance } from "../content/education";
+import { assessSafety } from "./protocols";
+import { changeSignals, HEDGE, mentionsNewObservation, parseDurationDays } from "./text";
 
 export interface UnderstandingItem {
   observation: string;
@@ -122,6 +123,24 @@ const TEMPLATE_FIELDS: Record<ConcernTemplate, { field: string; importance: Info
     { field: "follow_up", importance: "important" },
     { field: "reassessment", importance: "important" },
     { field: "notes", importance: "useful" },
+  ],
+  urinary: [
+    { field: "assessment", importance: "important" },
+    { field: "follow_up", importance: "important" },
+    { field: "reassessment", importance: "important" },
+    { field: "notes", importance: "useful" },
+  ],
+  headache: [
+    { field: "assessment", importance: "useful" },
+    { field: "management", importance: "important" },
+    { field: "reassessment", importance: "important" },
+    { field: "follow_up", importance: "useful" },
+  ],
+  digestive: [
+    { field: "assessment", importance: "useful" },
+    { field: "management", importance: "important" },
+    { field: "follow_up", importance: "important" },
+    { field: "reassessment", importance: "important" },
   ],
   general: [
     { field: "management", importance: "useful" },
@@ -357,13 +376,18 @@ export function analyze(bundle: ConcernBundle, now: Date = new Date()): GapAnaly
   }
 
   // ---------------- Safety guidance ----------------
-  const safety: SafetyGuidance[] = [];
   const allText = bundle.evidence.map((e) => [e.originalText, str(e.content.note), str(e.content.newObservations), str(e.content.what)].filter(Boolean).join(" ")).join(" \n ");
-  if (hasRedFlag(allText)) safety.push(SAFETY["red-flags"]);
   const growing = latest === "worsening" || latestSignals.includes("worsening") || (firstObs?.content.changing === "growing" && latest !== "improving");
-  if (isLump && growing) safety.push(SAFETY["growing-lump"]);
-  else if (!isLump && (latest === "worsening" || latestSignals.includes("worsening"))) safety.push(SAFETY["worsening-general"]);
-  else if (isLump && firstObs && now.getTime() - new Date(when(firstObs)).getTime() > 14 * 864e5 && latest !== "improving") safety.push(SAFETY["persistent-lump"]);
+  const safety: SafetyGuidance[] = assessSafety({
+    template: concern.template,
+    text: allText,
+    growing,
+    worsening: latest === "worsening" || latestSignals.includes("worsening"),
+    improving: latest === "improving",
+    daysSinceFirst: firstObs ? (now.getTime() - new Date(when(firstObs)).getTime()) / 864e5 : null,
+    hasEncounter: encounters.length > 0,
+    noticedWhen: str(firstObs?.content.noticedWhen),
+  });
 
   // ---------------- Explorer summaries ----------------
   const known: GapAnalysis["known"] = [];

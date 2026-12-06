@@ -94,54 +94,99 @@ export const EDU_TOPICS: Record<string, EduTopic> = {
   },
 };
 
+// Additional topics for the Companion (demonstration content, not clinically reviewed).
+Object.assign(EDU_TOPICS, {
+  "underarm-tissues": { id: "underarm-tissues", title: "There's more under the arm than muscle", body: "Noticing a lump during exercise doesn't necessarily mean exercise caused it. The underarm contains muscles, lymph nodes, blood vessels, fat and skin glands — a change there can come from any of them, which is why it's worth having an unexplained lump looked at." },
+  "blood-urine-once": { id: "blood-urine-once", title: "Once is enough to mention it", body: "Blood in the urine can come and go, and it doesn't always hurt. Because it can stop on its own, it's easy to put off — but the fact that it happened at all is the useful information for a doctor." },
+  "headache-pattern": { id: "headache-pattern", title: "Patterns help more than single moments", body: "For headaches, how often they happen, what they feel like and whether that's changing is often more useful to a clinician than any single episode. Noting what you were doing, sleep and medicines can help." },
+  "digestive-pattern": { id: "digestive-pattern", title: "Describe the change, not just the discomfort", body: "For digestive changes, it helps to describe what's different from your usual: how often, how long, and anything that came with it, like weight change or trouble swallowing." },
+  "remember-follow-up": { id: "remember-follow-up", title: "It's fine to ask what happens next", body: "If you're not sure what was expected after a visit, you can call the clinic and ask: what improvement should I expect, by when, and who should I contact if it doesn't happen?" },
+} satisfies Record<string, EduTopic>);
+
 export function topic(id: string): EduTopic {
   const t = EDU_TOPICS[id];
   if (!t) throw new Error(`Unknown education topic ${id}`);
   return t;
 }
 
-// Safety guidance shown when the engines detect a matching situation.
+// Care guidance shown when the deterministic protocols (engine/protocols.ts) match.
+// DEMONSTRATION RULES: written conservatively from widely published public guidance for
+// this prototype. They are NOT clinically validated and must be reviewed by clinicians.
+export type CareLevel = "emergency" | "prompt" | "scheduled" | "follow-up";
+
 export interface SafetyGuidance {
   id: string;
-  level: "prompt-evaluation" | "urgent";
+  /** "urgent" = emergency care now; "prompt-evaluation" = see a doctor soon; "attention" = arrange routine/follow-up care */
+  level: "urgent" | "prompt-evaluation" | "attention";
+  care: CareLevel;
   title: string;
   body: string;
   actions: string[];
 }
 
+export const CARE_LEVEL_LABEL: Record<CareLevel, string> = {
+  emergency: "Emergency care",
+  prompt: "Prompt medical evaluation",
+  scheduled: "Scheduled appointment",
+  "follow-up": "Follow up with your existing clinician",
+};
+
+export const EMERGENCY_NUMBER = "911"; // US demonstration
+
+const g = (id: string, care: CareLevel, title: string, body: string, actions: string[]): SafetyGuidance => ({
+  id, care, title, body, actions,
+  level: care === "emergency" ? "urgent" : care === "prompt" ? "prompt-evaluation" : "attention",
+});
+
 export const SAFETY: Record<string, SafetyGuidance> = {
-  "growing-lump": {
-    id: "growing-lump",
-    level: "prompt-evaluation",
-    title: "A lump that is growing should be checked by a doctor",
-    body:
-      "You've described a lump or swelling that is getting bigger. Please arrange an appointment with a doctor soon rather than waiting for your next scheduled check-in. If you're already following a plan and it's still growing, it's reasonable to ask for reassessment.",
-    actions: ["Book an appointment with a doctor", "Bring your 60-Second Health Story", "Mention that it is still growing"],
-  },
-  "persistent-lump": {
-    id: "persistent-lump",
-    level: "prompt-evaluation",
-    title: "A lump that hasn't gone away is worth a doctor's look",
-    body:
-      "An unexplained lump that has lasted more than a couple of weeks is worth having checked by a doctor, even when it doesn't hurt.",
-    actions: ["Book an appointment with a doctor", "Bring your 60-Second Health Story"],
-  },
-  "red-flags": {
-    id: "red-flags",
-    level: "urgent",
-    title: "Some symptoms need urgent care",
-    body:
-      "If you have chest pain, trouble breathing, sudden weakness or numbness, confusion, severe bleeding, a high fever with a hot red swollen area, or you feel seriously unwell, contact emergency services or go to an emergency department now.",
-    actions: ["Call your local emergency number", "Go to the nearest emergency department"],
-  },
-  "worsening-general": {
-    id: "worsening-general",
-    level: "prompt-evaluation",
-    title: "Things getting worse is a good reason to contact a clinician",
-    body:
-      "You've reported that this is getting worse. Contact the clinician who is looking after you, or another healthcare service, rather than waiting for the next scheduled check-in.",
-    actions: ["Contact your clinician", "Bring your 60-Second Health Story"],
-  },
+  "red-flags": g("red-flags", "emergency", "Call 911 or go to an emergency department now",
+    "What you've described can be a sign of something that needs emergency care. Don't wait, and don't finish anything in BodyStory first.",
+    ["Call 911 (US) or your local emergency number", "Go to the nearest emergency department", "If you can, have someone stay with you"]),
+  "urinary-retention": g("urinary-retention", "emergency", "Not being able to pass urine needs emergency care",
+    "Being unable to pass urine, or passing large clots, needs to be seen urgently. Please go to an emergency department or call 911.",
+    ["Call 911 (US) or your local emergency number", "Go to the nearest emergency department"]),
+  "headache-emergency": g("headache-emergency", "emergency", "A sudden, severe headache needs emergency care",
+    "A sudden \"worst ever\" headache, or a headache with a stiff neck and fever, after a head injury, or with confusion, weakness or trouble speaking, needs emergency care now.",
+    ["Call 911 (US) or your local emergency number", "Go to the nearest emergency department"]),
+  "urinary-blood": g("urinary-blood", "prompt", "Please arrange prompt medical evaluation",
+    "You reported seeing blood in your urine. Even if it happened only once and even without pain, this should be checked by a doctor soon. Please don't wait for a check-in. If you can't pass urine, are passing clots, have a high fever or feel very unwell, seek emergency care.",
+    ["Contact your doctor or an urgent care clinic", "Find appropriate care nearby", "Bring your 60-Second Health Story"]),
+  "bathroom-blood": g("bathroom-blood", "prompt", "Please arrange prompt medical evaluation",
+    "You reported seeing blood when using the bathroom. Whether it was in urine, in stool or on toilet paper, unexplained blood should be checked by a doctor soon — even if it happened once and didn't hurt. If you can't pass urine, are bleeding heavily, feel faint or have severe pain, seek emergency care.",
+    ["Contact your doctor or an urgent care clinic", "Find appropriate care nearby", "Note where you saw it and how often"]),
+  "stool-blood": g("stool-blood", "prompt", "Please arrange prompt medical evaluation",
+    "You mentioned blood in your stool or very dark stools. This should be checked by a doctor soon. If you are bleeding heavily, feel faint, or have severe abdominal pain, seek emergency care.",
+    ["Contact your doctor or an urgent care clinic", "Find appropriate care nearby"]),
+  "growing-lump": g("growing-lump", "prompt", "Please arrange prompt medical evaluation",
+    "You reported an unexplained lump or swelling that is increasing in size. Even without pain, this warrants medical attention. Please don't wait for your next check-in, and if you're already following a plan and it's still growing, it's reasonable to ask for reassessment.",
+    ["Contact your doctor or book an appointment", "Find appropriate care nearby", "Mention that it is still growing", "Bring your 60-Second Health Story"]),
+  "lump-systemic": g("lump-systemic", "prompt", "Please arrange prompt medical evaluation",
+    "You've described a lump together with other changes such as night sweats, fevers or unexplained weight loss. That combination should be checked by a doctor soon.",
+    ["Contact your doctor or book an appointment", "Find appropriate care nearby", "Mention all the changes you've noticed"]),
+  "persistent-lump": g("persistent-lump", "prompt", "A lump that hasn't gone away is worth a doctor's look",
+    "An unexplained lump that has lasted more than a couple of weeks is worth having checked by a doctor, even when it doesn't hurt.",
+    ["Book an appointment with a doctor", "Find appropriate care nearby", "Bring your 60-Second Health Story"]),
+  "skin-changing": g("skin-changing", "prompt", "A changing spot is worth having checked",
+    "A mole or skin spot that is changing in size, shape or colour, bleeding, or not healing should be looked at by a doctor soon.",
+    ["Book an appointment with a doctor", "Find appropriate care nearby", "Note when you first saw the change"]),
+  "injury-function": g("injury-function", "prompt", "An injury you can't use normally should be checked",
+    "If you can't put weight on it, can't move it, it looks misshapen, or numbness is spreading, get it checked at urgent care or by a doctor today.",
+    ["Visit an urgent care clinic", "Find appropriate care nearby"]),
+  "joint-hot": g("joint-hot", "prompt", "A hot, swollen joint should be checked today",
+    "A joint that is hot, red and swollen — especially with a fever — should be seen by a doctor or urgent care today.",
+    ["Visit an urgent care clinic or contact your doctor today", "Find appropriate care nearby"]),
+  "worsening-after-care": g("worsening-after-care", "follow-up", "It's getting worse despite the plan — contact your clinician",
+    "You've reported that this is getting worse even though you've seen someone about it. Contact the clinician who is looking after you, or another healthcare service, rather than waiting for a check-in.",
+    ["Contact the clinician you saw", "Ask whether reassessment is needed", "Bring your 60-Second Health Story"]),
+  "worsening-general": g("worsening-general", "prompt", "Things getting worse is a good reason to see a clinician",
+    "You've reported that this is getting worse. Please contact a doctor or another healthcare service rather than waiting for the next check-in.",
+    ["Contact a doctor", "Find appropriate care nearby"]),
+  "fatigue-persistent": g("fatigue-persistent", "scheduled", "Lasting tiredness is worth discussing with a doctor",
+    "Tiredness that lasts more than a couple of weeks or gets in the way of daily life is worth discussing at a routine appointment — sooner if it's getting worse or you notice other changes.",
+    ["Book a routine appointment", "Bring your 60-Second Health Story"]),
+  "digestive-persistent": g("digestive-persistent", "scheduled", "Ongoing digestive changes are worth discussing with a doctor",
+    "Digestive changes that last more than a couple of weeks, or that come with weight loss or difficulty swallowing, are worth discussing with a doctor.",
+    ["Book an appointment with a doctor", "Bring your 60-Second Health Story"]),
 };
 
 export const RESPONSIBILITY_NOTE =

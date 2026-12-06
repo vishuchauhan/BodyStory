@@ -71,17 +71,26 @@ export function NoticeFlow({ signedIn, initialRegion }: { signedIn: boolean; ini
     try {
       const r = await api<{ data: ObservationDraft; engine: string; notice: string }>("/api/ai/observation", { method: "POST", json: { text: freeText } });
       const d = r.data;
+      // Build the "picked up" list outside the state updater: React may run updaters twice
+      // in development, which previously duplicated entries (and their keys).
       const found: string[] = [];
+      const regionOk = !!d.region && REGION_IDS.includes(d.region as RegionId);
+      if (regionOk && !a.region) found.push(`Where: ${REGIONS[d.region as RegionId].shortName}`);
+      if (d.what.value) found.push(`What: ${d.what.value}`);
+      if (d.noticedWhen.value) found.push(`When: ${d.noticedWhen.value}`);
+      if (d.activity.value) found.push(`Doing: ${d.activity.value}`);
+      if (d.pain) found.push(`Pain: ${d.pain === "none" ? "none" : d.pain}`);
+      if (d.assumption.value) found.push(`You think: ${d.assumption.value}`);
       setA((p) => {
         const n = { ...p };
-        if (d.region && REGION_IDS.includes(d.region as RegionId) && !p.region) { n.region = d.region as RegionId; found.push(`Where: ${REGIONS[d.region as RegionId].shortName}`); }
+        if (regionOk && !p.region) n.region = d.region as RegionId;
         if (d.side) n.side = d.side;
-        if (d.what.value) { n.what = d.what.value; found.push(`What: ${d.what.value}`); }
-        if (d.noticedWhen.value) { n.noticedWhen = d.noticedWhen.value; found.push(`When: ${d.noticedWhen.value}`); }
-        if (d.activity.value) { n.activity = d.activity.value; found.push(`Doing: ${d.activity.value}`); }
-        if (d.pain) { n.pain = d.pain; found.push(`Pain: ${d.pain === "none" ? "none" : d.pain}`); }
+        if (d.what.value) n.what = d.what.value;
+        if (d.noticedWhen.value) n.noticedWhen = d.noticedWhen.value;
+        if (d.activity.value) n.activity = d.activity.value;
+        if (d.pain) n.pain = d.pain;
         if (d.changing) n.changing = d.changing;
-        if (d.assumption.value) { n.assumption = d.assumption.value; found.push(`You think: ${d.assumption.value}`); }
+        if (d.assumption.value) n.assumption = d.assumption.value;
         return n;
       });
       setParseInfo({ notice: r.notice, found });

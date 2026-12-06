@@ -64,9 +64,9 @@ export function AppShell({ info, children }: { info: ShellInfo; children: React.
       </AnimatePresence>
 
       {/* Mobile: floating action + bottom navigation */}
-      <Link href="/notice" className="fixed bottom-[5.4rem] right-4 z-40 inline-flex items-center gap-2 rounded-full bg-terracotta px-5 py-3 font-bold text-white shadow-[0_12px_30px_-10px_rgb(168_95_74/0.9)] md:hidden no-print">
+      {!path.startsWith("/notice") && <Link href="/notice" className="fixed bottom-[5.4rem] right-4 z-40 inline-flex items-center gap-2 rounded-full bg-terracotta px-5 py-3 font-bold text-white shadow-[0_12px_30px_-10px_rgb(168_95_74/0.9)] md:hidden no-print">
         <Plus className="h-5 w-5" aria-hidden /> Notice something?
-      </Link>
+      </Link>}
       <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden no-print">
         <ul className="mx-auto grid max-w-lg grid-cols-5">
           {NAV.map((n) => {
@@ -84,7 +84,7 @@ export function AppShell({ info, children }: { info: ShellInfo; children: React.
           })}
         </ul>
       </nav>
-      {info.devTools && info.signedIn && <DevPanel offsetDays={info.simulatedOffsetDays} />}
+      {info.devTools && info.signedIn && !path.startsWith("/notice") && <DevPanel offsetDays={info.simulatedOffsetDays} />}
     </div>
   );
 }

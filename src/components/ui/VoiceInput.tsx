@@ -16,7 +16,7 @@ function getSR(): (new () => SR) | null {
  * Voice note of the person's OWN words, using the browser's speech recognition when available.
  * Falls back gracefully to typing. Never records anyone else.
  */
-export function VoiceInput({ onText, className }: { onText: (t: string) => void; className?: string }) {
+export function VoiceInput({ onText, className, compact = false }: { onText: (t: string) => void; className?: string; /** icon-only button; the caller must show the speech disclosure nearby */ compact?: boolean }) {
   const [supported, setSupported] = useState<boolean | null>(null);
   const [listening, setListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -44,6 +44,18 @@ export function VoiceInput({ onText, className }: { onText: (t: string) => void;
     setListening(true);
   };
 
+  if (compact) {
+    if (supported === false) return null;
+    return (
+      <div className={cx("relative", className)}>
+        <button type="button" onClick={toggle} disabled={supported === null} aria-pressed={listening} aria-label={listening ? "Stop listening" : "Speak instead"} title={error ?? (listening ? "Listening… tap to stop" : "Speak instead")} data-testid="voice-button"
+          className={cx("grid h-12 w-12 place-items-center rounded-full ring-1 transition", listening ? "bg-terracotta text-white ring-terracotta motion-safe:animate-pulse" : error ? "bg-paper text-alert ring-alert/50" : "bg-paper text-forest ring-line hover:ring-forest/40")}>
+          {error ? <MicOff className="h-5 w-5" aria-hidden /> : <Mic className="h-5 w-5" aria-hidden />}
+        </button>
+        {error && <p role="status" className="sr-only">{error}</p>}
+      </div>
+    );
+  }
   if (supported === false) {
     return <p className={cx("text-xs text-ink-faint", className)} data-testid="voice-unsupported">Voice input isn&apos;t available in this browser — typing works just as well.</p>;
   }
