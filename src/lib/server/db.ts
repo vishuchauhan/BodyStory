@@ -136,7 +136,7 @@ CREATE TABLE IF NOT EXISTS settings (
 );
 `;
 
-const g = globalThis as unknown as { __bodystoryDb?: DatabaseSync };
+const g = globalThis as unknown as { __bodystoryDb?: DatabaseSync; __bodystorySchema?: string };
 
 export function dbPath() {
   return process.env.BODYSTORY_DB || path.join(process.cwd(), "data", "bodystory.db");
@@ -147,8 +147,13 @@ export function db(): DatabaseSync {
     const file = dbPath();
     if (file !== ":memory:") fs.mkdirSync(path.dirname(file), { recursive: true });
     const d = new DatabaseSync(file);
-    d.exec(SCHEMA);
     g.__bodystoryDb = d;
+  }
+  // The connection survives hot reloads in development; re-apply the (idempotent) schema whenever
+  // it changes so newly added tables exist without restarting the server.
+  if (g.__bodystorySchema !== SCHEMA) {
+    g.__bodystoryDb.exec(SCHEMA);
+    g.__bodystorySchema = SCHEMA;
   }
   return g.__bodystoryDb;
 }

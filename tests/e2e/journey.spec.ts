@@ -14,6 +14,9 @@ test("underarm journey: notice → story → visit → check-in → gaps → sum
   await expect(page.getByText("Underarm (axilla)").first()).toBeVisible();
   await page.getByTestId("notice-here").click();
   await expect(page).toHaveURL(/\/notice\?region=underarm/);
+  // The Companion is now the default; this journey exercises the step-by-step form, which is kept.
+  await expect(page.getByTestId("companion")).toBeVisible();
+  await page.goto("/notice?mode=manual&region=underarm");
 
   // 5–7. Conversational capture from the person's own words
   await page.getByTestId("notice-freetext").fill("Two weeks ago I noticed a painless lump under my left arm after doing push-ups. I think it's probably a pulled muscle.");
@@ -65,7 +68,8 @@ test("underarm journey: notice → story → visit → check-in → gaps → sum
   await page.getByLabel("Size").fill("4");
   await page.getByTestId("checkin-submit").click();
   await expect(page.getByTestId("checkin-result")).toBeVisible();
-  await expect(page.getByTestId("checkin-result")).toContainText("A lump that is growing should be checked by a doctor");
+  await expect(page.getByTestId("checkin-result")).toContainText("Please arrange prompt medical evaluation");
+  await expect(page.getByTestId("checkin-result")).toContainText("increasing in size");
   await expect(page.getByTestId("checkin-result")).toContainText(/does not share your updates with any doctor/);
 
   // 19–21. Three-Gap view and Evidence map
